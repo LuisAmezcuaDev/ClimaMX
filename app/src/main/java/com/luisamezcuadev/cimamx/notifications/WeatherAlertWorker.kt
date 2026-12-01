@@ -8,6 +8,8 @@ import com.luisamezcuadev.cimamx.core.WeatherException
 import com.luisamezcuadev.cimamx.data.local.SettingsStore
 import com.luisamezcuadev.cimamx.data.remote.openmeteo.OpenMeteoApi
 import com.luisamezcuadev.cimamx.data.remote.openmeteo.toDomain
+import com.luisamezcuadev.cimamx.widget.ClimaWidget
+import com.luisamezcuadev.cimamx.widget.WidgetWeatherStore
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -53,6 +55,14 @@ class WeatherAlertWorker(appContext: Context, params: WorkerParameters) : Corout
                 else -> Result.success()
             }
         }
+
+        // El widget muestra estos mismos datos: se guardan y se actualiza,
+        // sin crear otro trabajo periódico ni pedir ubicación. Si el clima no
+        // se pudo obtener, el Worker ya regresó arriba y el widget conserva
+        // los datos anteriores; si actualizar el widget falla, no se rompe
+        // el trabajo de avisos.
+        WidgetWeatherStore.save(applicationContext, weather)
+        runCatching { ClimaWidget().updateAll(applicationContext) }
 
         if (settings.rainAlertsEnabled && settings.shouldSend(AlertRule.RAIN, today)) {
             val rain = checkRain(weather.hourly)

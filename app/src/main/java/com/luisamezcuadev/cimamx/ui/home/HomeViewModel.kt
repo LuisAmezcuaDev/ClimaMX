@@ -7,6 +7,8 @@ import com.luisamezcuadev.cimamx.core.toErrorReason
 import com.luisamezcuadev.cimamx.data.local.LastPlace
 import com.luisamezcuadev.cimamx.data.local.SettingsStore
 import com.luisamezcuadev.cimamx.notifications.WeatherAlertScheduler
+import com.luisamezcuadev.cimamx.widget.ClimaWidget
+import com.luisamezcuadev.cimamx.widget.WidgetWeatherStore
 import com.luisamezcuadev.cimamx.domain.model.ConaguaForecast
 import com.luisamezcuadev.cimamx.domain.model.Coordinates
 import com.luisamezcuadev.cimamx.domain.model.ErrorReason
@@ -439,6 +441,14 @@ class HomeViewModel @Inject constructor(
     private suspend fun fetchOpenMeteo(coords: Coordinates) {
         val result = openMeteo.forecast(coords)
         _state.update { it.copy(openMeteo = result).withDiscrepancies() }
+        // El widget muestra estos mismos datos: al abrir la app también se
+        // actualiza, sin esperar a la siguiente hora del Worker. Si actualizar
+        // el widget falla, la pantalla no se ve afectada.
+        val weather = (result as? SourceState.Success<OpenMeteoWeather>)?.data
+        if (weather != null) {
+            WidgetWeatherStore.save(appContext, weather)
+            runCatching { ClimaWidget().updateAll(appContext) }
+        }
     }
 
     private suspend fun fetchConagua(m: Municipio, force: Boolean) {
