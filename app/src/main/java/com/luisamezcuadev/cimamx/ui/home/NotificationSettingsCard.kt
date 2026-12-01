@@ -53,7 +53,7 @@ fun NotificationSettingsCard(
             )
             AlertRow(
                 title = "Cambio brusco de temperatura",
-                description = "Si la máxima cambia 8 °C o más entre hoy y mañana.",
+                description = "Si la temperatura máxima tiene cambios altos entre hoy y mañana.",
                 checked = tempEnabled,
                 onCheckedChange = { enabled ->
                     if (enabled && !notificationsGranted) onRequestPermission("temp") else onTempChange(enabled)

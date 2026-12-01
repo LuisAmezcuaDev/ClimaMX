@@ -223,54 +223,6 @@ fun HomeScreen(viewModel: HomeViewModel) {
                             }
                         }
 
-                        item("alerts") {
-                            NotificationSettingsCard(
-                                rainEnabled = state.rainAlertsEnabled,
-                                tempEnabled = state.tempAlertsEnabled,
-                                notificationsGranted = hasNotificationPermission,
-                                showDeniedNotice = notificationDeniedNotice,
-                                onRainChange = viewModel::setRainAlertsEnabled,
-                                onTempChange = viewModel::setTempAlertsEnabled,
-                                onRequestPermission = requestNotificationPermission,
-                                onOpenSettings = openAppSettings,
-                            )
-                        }
-
-                        if (showNotificationExplanation) {
-                            item("notification-explanation") {
-                                GlassCard(Modifier.fillMaxWidth()) {
-                                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        Text(
-                                            "🔔 Activar avisos de clima",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                        Text(
-                                            "Te avisaremos aunque la app esté cerrada: si hay 60 % o más de probabilidad " +
-                                                    "de lluvia en las próximas 6 horas, o si la máxima cambia 8 °C o más " +
-                                                    "entre hoy y mañana. Como máximo un aviso de cada tipo al día, y puedes " +
-                                                    "apagar cada uno por separado en la tarjeta de avisos.",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                        )
-                                        if (notificationPermanentlyDenied) {
-                                            Text(
-                                                "El permiso está bloqueado. Puedes activarlo en los ajustes de la app.",
-                                                style = MaterialTheme.typography.bodySmall,
-                                            )
-                                            Button(onClick = openAppSettings) { Text("Abrir ajustes") }
-                                        } else {
-                                            Button(onClick = { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-                                                Text("Activar avisos")
-                                            }
-                                        }
-                                        TextButton(onClick = { showNotificationExplanation = false; pendingAlertToggle = null }) {
-                                            Text("Ahora no")
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
                         item("mode") {
                             GlassSegmented(
                                 options = listOf("Por hora", "Por día"),
@@ -305,6 +257,54 @@ fun HomeScreen(viewModel: HomeViewModel) {
                             }
                             if (dayPairs.isNotEmpty()) item("daily") { DailyChartCard(dayPairs) }
                             if (state.discrepancies.isNotEmpty()) item("discrepancies") { DiscrepancyCard(state.discrepancies) }
+                        }
+                    }
+
+                    item("alerts") {
+                        NotificationSettingsCard(
+                            rainEnabled = state.rainAlertsEnabled,
+                            tempEnabled = state.tempAlertsEnabled,
+                            notificationsGranted = hasNotificationPermission,
+                            showDeniedNotice = notificationDeniedNotice,
+                            onRainChange = viewModel::setRainAlertsEnabled,
+                            onTempChange = viewModel::setTempAlertsEnabled,
+                            onRequestPermission = requestNotificationPermission,
+                            onOpenSettings = openAppSettings,
+                        )
+                    }
+
+                    if (showNotificationExplanation) {
+                        item("notification-explanation") {
+                            GlassCard(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(
+                                        "🔔 Activar avisos de clima",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        "Te avisaremos aunque la app esté cerrada: si hay 60 % o más de probabilidad " +
+                                                "de lluvia en las próximas 6 horas, o si la máxima cambia 8 °C o más " +
+                                                "entre hoy y mañana. Como máximo un aviso de cada tipo al día, y puedes " +
+                                                "apagar cada uno por separado en la tarjeta de avisos.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    if (notificationPermanentlyDenied) {
+                                        Text(
+                                            "El permiso está bloqueado. Puedes activarlo en los ajustes de la app.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                        Button(onClick = openAppSettings) { Text("Abrir ajustes") }
+                                    } else {
+                                        Button(onClick = { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
+                                            Text("Activar avisos")
+                                        }
+                                    }
+                                    TextButton(onClick = { showNotificationExplanation = false; pendingAlertToggle = null }) {
+                                        Text("Ahora no")
+                                    }
+                                }
+                            }
                         }
                     }
 
