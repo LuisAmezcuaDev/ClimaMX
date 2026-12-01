@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,11 +32,9 @@ fun NotificationSettingsCard(
     onRainChange: (Boolean) -> Unit,
     onTempChange: (Boolean) -> Unit,
     onSummaryChange: (Boolean) -> Unit,
-    /** Se llama con "rain", "temp", "summary" o "test": es lo que el usuario intentó activar. */
+    /** Se llama con "rain", "temp" o "summary": es lo que el usuario intentó activar. */
     onRequestPermission: (String) -> Unit,
     onOpenSettings: () -> Unit,
-    /** Prueba manual: corre el trabajo una sola vez. Solo se llama con el permiso concedido; si no, se pide primero con onRequestPermission("test"). */
-    onTest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     GlassCard(modifier.fillMaxWidth()) {
@@ -79,16 +76,6 @@ fun NotificationSettingsCard(
                 )
                 TextButton(onClick = onOpenSettings) { Text("Abrir ajustes") }
             }
-            Text(
-                "Corre el trabajo una vez y te manda el resumen aunque sea de noche.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedButton(
-                onClick = {
-                    if (!notificationsGranted) onRequestPermission("test") else onTest()
-                },
-            ) { Text("Probar ahora") }
         }
     }
 }
