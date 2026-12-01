@@ -1,9 +1,11 @@
 package com.luisamezcuadev.cimamx.ui.home
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luisamezcuadev.cimamx.core.toErrorReason
 import com.luisamezcuadev.cimamx.data.local.SettingsStore
+import com.luisamezcuadev.cimamx.notifications.WeatherAlertScheduler
 import com.luisamezcuadev.cimamx.domain.model.ConaguaForecast
 import com.luisamezcuadev.cimamx.domain.model.Coordinates
 import com.luisamezcuadev.cimamx.domain.model.ErrorReason
@@ -16,6 +18,7 @@ import com.luisamezcuadev.cimamx.domain.repository.LocationRepository
 import com.luisamezcuadev.cimamx.domain.repository.OpenMeteoRepository
 import com.luisamezcuadev.cimamx.domain.usecase.SourceComparator
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,10 +36,15 @@ class HomeViewModel @Inject constructor(
     private val openMeteo: OpenMeteoRepository,
     private val conagua: ConaguaRepository,
     private val settings: SettingsStore,
+    @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
-        HomeUiState(mode = if (settings.useGps) LocationMode.GPS else LocationMode.MANUAL),
+        HomeUiState(
+            mode = if (settings.useGps) LocationMode.GPS else LocationMode.MANUAL,
+            rainAlertsEnabled = settings.rainAlertsEnabled,
+            tempAlertsEnabled = settings.tempAlertsEnabled,
+        ),
     )
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
@@ -116,6 +124,27 @@ class HomeViewModel @Inject constructor(
         settings.saveManual(m.ides, m.idmun)
         _state.update { it.copy(picker = PickerState(estados = it.picker.estados)) }
         loadManual(m, force = false)
+    }
+
+    // ---- Avisos de clima ---------------------------------------------------------------
+
+    fun setRainAlertsEnabled(enabled: Boolean) {
+        settings.rainAlertsEnabled = enabled
+        _state.update { it.copy(rainAlertsEnabled = enabled) }
+        applyAlertScheduling()
+    }
+
+    fun setTempAlertsEnabled(enabled: Boolean) {
+        settings.tempAlertsEnabled = enabled
+        _state.update { it.copy(tempAlertsEnabled = enabled) }
+        applyAlertScheduling()
+    }
+
+    /** Si ambos avisos están apagados se cancela el trabajo; si alguno está prendido se programa. */
+    private fun applyAlertScheduling() {
+        val s = _state.value
+        if (s.rainAlertsEnabled || s.tempAlertsEnabled) WeatherAlertScheduler.schedule(appContext)
+        else WeatherAlertScheduler.cancel(appContext)
     }
 
     // ---- Selector de estado y municipio ---------------------------------------------------
@@ -223,6 +252,10 @@ class HomeViewModel @Inject constructor(
                 )
             }
         }
+        // Aunque el municipio aún no esté resuelto, el lugar ya sirve para los avisos.
+        _state.value.place?.let { p ->
+            settings.saveLastPlace(coords.latitude, coords.longitude, p.title, p.municipio?.ides, p.municipio?.idmun, true)
+        }
         coroutineScope {
             launch { fetchOpenMeteo(coords) }
             launch {
@@ -250,6 +283,7 @@ class HomeViewModel @Inject constructor(
                         ),
                     )
                 }
+                settings.saveLastPlace(coords.latitude, coords.longitude, "${m.nombre}, ${m.estado}", m.ides, m.idmun, true)
                 fetchConagua(m, force)
             }
         }
@@ -298,6 +332,7 @@ class HomeViewModel @Inject constructor(
                 discrepancies = if (samePlace) it.discrepancies else emptyList(),
             )
         }
+        settings.saveLastPlace(m.latitude, m.longitude, "${m.nombre}, ${m.estado}", m.ides, m.idmun, false)
         coroutineScope {
             launch { fetchOpenMeteo(m.coordinates) }
             launch { fetchConagua(m, force) }
