@@ -233,8 +233,25 @@ class HomeViewModel @Inject constructor(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    val status = if (e is SecurityException) LocationStatus.PermissionDenied else LocationStatus.Failed
-                    _state.update { it.copy(locationStatus = status, isRefreshing = false) }
+                    if (e is SecurityException) {
+                        _state.update { it.copy(locationStatus = LocationStatus.PermissionDenied, isRefreshing = false) }
+                        return@launch
+                    }
+                    // Respaldo: si el GPS falla (sin señal, adentro, sin fix),
+                    // se carga el clima del último lugar guardado en vez de
+                    // dejar la pantalla en error. El modo sigue siendo GPS y
+                    // no se pide ubicación de nuevo: loadForGps ya carga
+                    // Open-Meteo y CONAGUA con esas coordenadas.
+                    val saved = settings.lastPlace()
+                    if (saved != null) {
+                        val fallback = Coordinates(saved.latitude, saved.longitude)
+                        lastFix = fallback to now
+                        _state.update { it.copy(locationStatus = LocationStatus.Ready) }
+                        loadForGps(fallback, force = false)
+                        _state.update { it.copy(isRefreshing = false) }
+                        return@launch
+                    }
+                    _state.update { it.copy(locationStatus = LocationStatus.Failed, isRefreshing = false) }
                     return@launch
                 }
             }
