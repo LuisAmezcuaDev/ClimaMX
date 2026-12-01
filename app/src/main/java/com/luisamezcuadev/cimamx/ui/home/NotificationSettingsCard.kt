@@ -17,20 +17,22 @@ import androidx.compose.ui.unit.dp
 import com.luisamezcuadev.cimamx.ui.glass.GlassCard
 
 /**
- * Panel de avisos de clima: dos interruptores, uno por regla.
- * Si el permiso de notificaciones no está concedido, al activar un aviso
- * primero se muestra la explicación (onRequestPermission), no se pide
- * el permiso del sistema directamente.
+ * Panel de avisos de clima: tres interruptores, en este orden: lluvia, cambio
+ * brusco de temperatura y resumen recurrente. Si el permiso de notificaciones
+ * no está concedido, al activar uno primero se muestra la explicación
+ * (onRequestPermission), no se pide el permiso del sistema directamente.
  */
 @Composable
 fun NotificationSettingsCard(
     rainEnabled: Boolean,
     tempEnabled: Boolean,
+    summaryEnabled: Boolean,
     notificationsGranted: Boolean,
     showDeniedNotice: Boolean,
     onRainChange: (Boolean) -> Unit,
     onTempChange: (Boolean) -> Unit,
-    /** Se llama con "rain" o "temp": es el aviso que el usuario intentó activar. */
+    onSummaryChange: (Boolean) -> Unit,
+    /** Se llama con "rain", "temp" o "summary": es el aviso que el usuario intentó activar. */
     onRequestPermission: (String) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -57,6 +59,14 @@ fun NotificationSettingsCard(
                 checked = tempEnabled,
                 onCheckedChange = { enabled ->
                     if (enabled && !notificationsGranted) onRequestPermission("temp") else onTempChange(enabled)
+                },
+            )
+            AlertRow(
+                title = "Resumen del clima cada hora",
+                description = "Te muestra la temperatura actual y la máxima y mínima de hoy, de 7:00 a 22:00.",
+                checked = summaryEnabled,
+                onCheckedChange = { enabled ->
+                    if (enabled && !notificationsGranted) onRequestPermission("summary") else onSummaryChange(enabled)
                 },
             )
             if (showDeniedNotice && !notificationsGranted) {

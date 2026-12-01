@@ -17,20 +17,24 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.io.IOException
 import java.time.LocalDate
+import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Trabajo en segundo plano que consulta Open-Meteo para el último lugar guardado
  * y envía avisos de lluvia o de cambio brusco de temperatura, como máximo uno
- * por regla y por día. No usa Hilt ni pide ubicación: solo lee el lugar que la
- * app guardó mientras estaba abierta (ver SettingsStore.saveLastPlace).
+ * por regla y por día, además de un resumen recurrente del clima actual cada
+ * cada hora, solo de 7:00 a 22:00. No usa Hilt ni pide ubicación: solo lee el
+ * lugar que la app guardó mientras estaba abierta (ver SettingsStore.saveLastPlace).
  */
 class WeatherAlertWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
         val settings = SettingsStore(applicationContext)
-        if (!settings.rainAlertsEnabled && !settings.tempAlertsEnabled) return Result.success()
+        if (!settings.rainAlertsEnabled && !settings.tempAlertsEnabled && !settings.summaryEnabled) {
+            return Result.success()
+        }
 
         // Sin lugar guardado no hay nada que consultar.
         val place = settings.lastPlace() ?: return Result.success()
@@ -68,6 +72,17 @@ class WeatherAlertWorker(appContext: Context, params: WorkerParameters) : Corout
                     change.tomorrowMax,
                 )
                 settings.markSent(AlertRule.TEMP, today)
+            }
+        }
+
+        // Resumen recurrente: mismo trabajo y mismo intervalo de 1 hora, sin
+        // límite de 1 al día, pero solo de 7:00 a 22:00 hora local. Los avisos
+        // de lluvia y temperatura de arriba no tienen este límite y siguen
+        // funcionando de noche.
+        if (settings.summaryEnabled) {
+            val hourNow = LocalTime.now().hour
+            if (hourNow in 7..21) {
+                WeatherNotifications.notifySummary(applicationContext, place.title, weather)
             }
         }
 

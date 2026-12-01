@@ -44,6 +44,7 @@ class HomeViewModel @Inject constructor(
             mode = if (settings.useGps) LocationMode.GPS else LocationMode.MANUAL,
             rainAlertsEnabled = settings.rainAlertsEnabled,
             tempAlertsEnabled = settings.tempAlertsEnabled,
+            summaryEnabled = settings.summaryEnabled,
         ),
     )
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
@@ -140,10 +141,16 @@ class HomeViewModel @Inject constructor(
         applyAlertScheduling()
     }
 
-    /** Si ambos avisos están apagados se cancela el trabajo; si alguno está prendido se programa. */
+    fun setSummaryEnabled(enabled: Boolean) {
+        settings.summaryEnabled = enabled
+        _state.update { it.copy(summaryEnabled = enabled) }
+        applyAlertScheduling()
+    }
+
+    /** El trabajo se cancela solo si los dos avisos y el resumen están apagados; si alguno está prendido se programa. */
     private fun applyAlertScheduling() {
         val s = _state.value
-        if (s.rainAlertsEnabled || s.tempAlertsEnabled) WeatherAlertScheduler.schedule(appContext)
+        if (s.rainAlertsEnabled || s.tempAlertsEnabled || s.summaryEnabled) WeatherAlertScheduler.schedule(appContext)
         else WeatherAlertScheduler.cancel(appContext)
     }
 

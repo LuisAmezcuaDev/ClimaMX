@@ -76,6 +76,11 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         get() = prefs.getBoolean(KEY_TEMP_ALERTS, true)
         set(value) = prefs.edit().putBoolean(KEY_TEMP_ALERTS, value).apply()
 
+    /** Resumen recurrente del clima cada hora (7:00 a 22:00). Por defecto activado. */
+    var summaryEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SUMMARY, true)
+        set(value) = prefs.edit().putBoolean(KEY_SUMMARY, value).apply()
+
     // ---- Sin avisos repetidos: máximo 1 por regla y por día -------------------------------
 
     /**
@@ -111,6 +116,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         const val KEY_LAST_IS_GPS = "last_place_is_gps"
         const val KEY_RAIN_ALERTS = "alerts_rain_enabled"
         const val KEY_TEMP_ALERTS = "alerts_temp_enabled"
+        const val KEY_SUMMARY = "summary_enabled"
         const val KEY_RAIN_ALERT_LAST_DATE = "rain_alert_last_date"
         const val KEY_TEMP_ALERT_LAST_DATE = "temp_alert_last_date"
     }

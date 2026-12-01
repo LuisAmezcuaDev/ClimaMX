@@ -82,7 +82,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
     var notificationPermanentlyDenied by remember { mutableStateOf(false) }
     var showNotificationExplanation by rememberSaveable { mutableStateOf(false) }
     var notificationDeniedNotice by rememberSaveable { mutableStateOf(false) }
-    var pendingAlertToggle by rememberSaveable { mutableStateOf<String?>(null) } // "rain" o "temp"
+    var pendingAlertToggle by rememberSaveable { mutableStateOf<String?>(null) } // "rain", "temp" o "summary"
     var modeIndex by rememberSaveable { mutableStateOf(0) } // 0 = por hora, 1 = por día
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -111,6 +111,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
             when (pendingAlertToggle) {
                 "rain" -> viewModel.setRainAlertsEnabled(true)
                 "temp" -> viewModel.setTempAlertsEnabled(true)
+                "summary" -> viewModel.setSummaryEnabled(true)
             }
         } else {
             notificationDeniedNotice = true
@@ -264,10 +265,12 @@ fun HomeScreen(viewModel: HomeViewModel) {
                         NotificationSettingsCard(
                             rainEnabled = state.rainAlertsEnabled,
                             tempEnabled = state.tempAlertsEnabled,
+                            summaryEnabled = state.summaryEnabled,
                             notificationsGranted = hasNotificationPermission,
                             showDeniedNotice = notificationDeniedNotice,
                             onRainChange = viewModel::setRainAlertsEnabled,
                             onTempChange = viewModel::setTempAlertsEnabled,
+                            onSummaryChange = viewModel::setSummaryEnabled,
                             onRequestPermission = requestNotificationPermission,
                             onOpenSettings = openAppSettings,
                         )
@@ -286,7 +289,9 @@ fun HomeScreen(viewModel: HomeViewModel) {
                                         "Te avisaremos aunque la app esté cerrada: si hay 60 % o más de probabilidad " +
                                                 "de lluvia en las próximas 6 horas, o si la máxima cambia 8 °C o más " +
                                                 "entre hoy y mañana. Como máximo un aviso de cada tipo al día, y puedes " +
-                                                "apagar cada uno por separado en la tarjeta de avisos.",
+                                                "apagar cada uno por separado en la tarjeta de avisos. También puedes " +
+                                                "activar un resumen del clima cada hora, de 7:00 a 22:00, con la " +
+                                                "temperatura actual y la máxima y mínima de hoy.",
                                         style = MaterialTheme.typography.bodyMedium,
                                     )
                                     if (notificationPermanentlyDenied) {

@@ -10,13 +10,13 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Programa o cancela la revisión periódica de avisos de clima.
- * Por defecto cada 2 horas, solo con internet y sin batería baja.
+ * Por defecto cada hora, solo con internet y sin batería baja.
  */
 object WeatherAlertScheduler {
     const val UNIQUE_WORK_NAME = "climamx_weather_alerts"
 
     /** Intervalo entre revisiones. No se usa 15 minutos para cuidar la batería. */
-    const val INTERVAL_HOURS = 2L
+    const val INTERVAL_HOURS = 1L
 
     fun schedule(context: Context) {
         val constraints = Constraints.Builder()

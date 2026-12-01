@@ -11,10 +11,11 @@ import dagger.hilt.android.HiltAndroidApp
 class CimaMxApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // createChannel crea los dos canales: avisos (climamx_alerts) y resumen (climamx_resumen).
         WeatherNotifications.createChannel(this)
-        // Solo se programa la revisión periódica si al menos un aviso está activado.
+        // Solo se programa la revisión periódica si al menos un aviso o el resumen está activado.
         val settings = SettingsStore(this)
-        if (settings.rainAlertsEnabled || settings.tempAlertsEnabled) {
+        if (settings.rainAlertsEnabled || settings.tempAlertsEnabled || settings.summaryEnabled) {
             WeatherAlertScheduler.schedule(this)
         }
     }
