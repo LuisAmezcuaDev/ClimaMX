@@ -78,6 +78,9 @@ dependencies {
     // Ubicación
     implementation(libs.play.services.location)
 
+    // Trabajo en segundo plano (avisos de clima)
+    implementation(libs.work.runtime.ktx)
+
     // Red y serialización
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.kotlinx.serialization)

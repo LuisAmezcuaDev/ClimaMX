@@ -7,16 +7,22 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -42,6 +49,7 @@ import com.luisamezcuadev.cimamx.ui.WeatherText
 import com.luisamezcuadev.cimamx.ui.components.DailyChartCard
 import com.luisamezcuadev.cimamx.ui.components.DayPair
 import com.luisamezcuadev.cimamx.ui.components.HourlyChartCard
+import com.luisamezcuadev.cimamx.ui.glass.GlassCard
 import com.luisamezcuadev.cimamx.ui.glass.GlassSegmented
 import com.luisamezcuadev.cimamx.ui.glass.GlassTheme
 import com.luisamezcuadev.cimamx.ui.glass.SkyBackground
@@ -50,6 +58,12 @@ import com.luisamezcuadev.cimamx.ui.userMessage
 private fun Context.hasLocationPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+/** En Android 12 o anterior el permiso de notificaciones no existe: siempre está concedido. */
+private fun Context.hasNotificationPermission(): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    } else true
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -64,6 +78,11 @@ fun HomeScreen(viewModel: HomeViewModel) {
 
     var hasPermission by remember { mutableStateOf(context.hasLocationPermission()) }
     var permanentlyDenied by remember { mutableStateOf(false) }
+    var hasNotificationPermission by remember { mutableStateOf(context.hasNotificationPermission()) }
+    var notificationPermanentlyDenied by remember { mutableStateOf(false) }
+    var showNotificationExplanation by rememberSaveable { mutableStateOf(false) }
+    var notificationDeniedNotice by rememberSaveable { mutableStateOf(false) }
+    var pendingAlertToggle by rememberSaveable { mutableStateOf<String?>(null) } // "rain", "temp" o "summary"
     var modeIndex by rememberSaveable { mutableStateOf(0) } // 0 = por hora, 1 = por día
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -78,6 +97,33 @@ fun HomeScreen(viewModel: HomeViewModel) {
     }
     val requestPermission: () -> Unit = {
         permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+    // Permiso de notificaciones: primero se muestra la explicación en la UI y solo
+    // al pulsar "Activar avisos" se lanza el diálogo del sistema.
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasNotificationPermission = granted
+        showNotificationExplanation = false
+        if (granted) {
+            notificationDeniedNotice = false
+            notificationPermanentlyDenied = false
+            when (pendingAlertToggle) {
+                "rain" -> viewModel.setRainAlertsEnabled(true)
+                "temp" -> viewModel.setTempAlertsEnabled(true)
+                "summary" -> viewModel.setSummaryEnabled(true)
+            }
+        } else {
+            notificationDeniedNotice = true
+            val activity = context.findActivity()
+            notificationPermanentlyDenied = activity != null &&
+                    !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+        }
+        pendingAlertToggle = null
+    }
+    val requestNotificationPermission: (String) -> Unit = { toggle ->
+        pendingAlertToggle = toggle
+        showNotificationExplanation = true
     }
     val openAppSettings: () -> Unit = {
         context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
@@ -94,6 +140,15 @@ fun HomeScreen(viewModel: HomeViewModel) {
             hasPermission = now
             if (now) permanentlyDenied = false
             viewModel.onPermissionResult(now)
+        }
+        // Si el permiso de notificaciones se concedió en Ajustes, se refleja al volver.
+        val nowNotif = context.hasNotificationPermission()
+        if (nowNotif != hasNotificationPermission) {
+            hasNotificationPermission = nowNotif
+            if (nowNotif) {
+                notificationDeniedNotice = false
+                notificationPermanentlyDenied = false
+            }
         }
         viewModel.onResume()
     }
@@ -203,6 +258,58 @@ fun HomeScreen(viewModel: HomeViewModel) {
                             }
                             if (dayPairs.isNotEmpty()) item("daily") { DailyChartCard(dayPairs) }
                             if (state.discrepancies.isNotEmpty()) item("discrepancies") { DiscrepancyCard(state.discrepancies) }
+                        }
+                    }
+
+                    item("alerts") {
+                        NotificationSettingsCard(
+                            rainEnabled = state.rainAlertsEnabled,
+                            tempEnabled = state.tempAlertsEnabled,
+                            summaryEnabled = state.summaryEnabled,
+                            notificationsGranted = hasNotificationPermission,
+                            showDeniedNotice = notificationDeniedNotice,
+                            onRainChange = viewModel::setRainAlertsEnabled,
+                            onTempChange = viewModel::setTempAlertsEnabled,
+                            onSummaryChange = viewModel::setSummaryEnabled,
+                            onRequestPermission = requestNotificationPermission,
+                            onOpenSettings = openAppSettings,
+                        )
+                    }
+
+                    if (showNotificationExplanation) {
+                        item("notification-explanation") {
+                            GlassCard(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text(
+                                        "🔔 Activar avisos de clima",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        "Te avisaremos aunque la app esté cerrada: si hay 60 % o más de probabilidad " +
+                                                "de lluvia en las próximas 6 horas, o si la máxima cambia 8 °C o más " +
+                                                "entre hoy y mañana. Como máximo un aviso de cada tipo al día, y puedes " +
+                                                "apagar cada uno por separado en la tarjeta de avisos. También puedes " +
+                                                "activar un resumen del clima cada hora, de 7:00 a 22:00, solo con la " +
+                                                "temperatura actual.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    if (notificationPermanentlyDenied) {
+                                        Text(
+                                            "El permiso está bloqueado. Puedes activarlo en los ajustes de la app.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                        Button(onClick = openAppSettings) { Text("Abrir ajustes") }
+                                    } else {
+                                        Button(onClick = { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
+                                            Text("Activar avisos")
+                                        }
+                                    }
+                                    TextButton(onClick = { showNotificationExplanation = false; pendingAlertToggle = null }) {
+                                        Text("Ahora no")
+                                    }
+                                }
+                            }
                         }
                     }
 

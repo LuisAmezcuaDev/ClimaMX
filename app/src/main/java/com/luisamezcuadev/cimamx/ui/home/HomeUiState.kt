@@ -42,4 +42,9 @@ data class HomeUiState(
     val discrepancies: List<Discrepancy> = emptyList(),
     val isRefreshing: Boolean = false,
     val picker: PickerState = PickerState(),
+    /** Avisos de clima: por defecto ambos activados (ver SettingsStore). */
+    val rainAlertsEnabled: Boolean = true,
+    val tempAlertsEnabled: Boolean = true,
+    /** Resumen recurrente del clima cada hora. Por defecto activado. */
+    val summaryEnabled: Boolean = true,
 )

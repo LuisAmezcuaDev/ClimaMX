@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Icono pequeño de notificación de ClimaMX: mismo motivo del logo
+         (sol + nube) como silueta solo en blanco #FFFFFF, sin fondo ni
+         gradientes ni otros colores, como exige Android para los iconos
+         de la barra de estado. El acento azul se aplica con setColor(). -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M14,7 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M17,1 L17,2.5 M20.5,3.5 L19.4,4.6 M22,7 L20.5,7 M13.5,3.5 L14.6,4.6 M12,7 L13.5,7"
+        android:strokeWidth="1.2"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M5,15 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M8.5,13 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M13,15 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M5,15 L19,15 L19,17 A2,2 0 0,1 17,19 L7,19 A2,2 0 0,1 5,17 z" />
+</vector>
