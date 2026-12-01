@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.luisamezcuadev.cimamx.MainActivity
+import com.luisamezcuadev.cimamx.R
 import com.luisamezcuadev.cimamx.domain.model.OpenMeteoWeather
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -70,7 +71,7 @@ object WeatherNotifications {
     fun notifyRain(context: Context, placeTitle: String, hour: LocalDateTime, probability: Int) {
         createChannel(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Va a llover")
             .setContentText("En $placeTitle hay $probability % de probabilidad de lluvia alrededor de las ${hour.format(hourFormatter)}.")
             .setColor(ACCENT_COLOR)
@@ -87,7 +88,7 @@ object WeatherNotifications {
     fun notifyTempChange(context: Context, placeTitle: String, todayMax: Double, tomorrowMax: Double) {
         createChannel(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Cambio brusco de temperatura")
             .setContentText(
                 "En $placeTitle la máxima pasa de ${todayMax.roundToInt()}° hoy a ${tomorrowMax.roundToInt()}° mañana.",
@@ -115,7 +116,7 @@ object WeatherNotifications {
     fun notifySummary(context: Context, placeTitle: String, weather: OpenMeteoWeather) {
         createChannel(context)
         val notification = NotificationCompat.Builder(context, SUMMARY_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(tempText(weather.current.temperatureC))
             .setContentText(placeTitle)
             .setColor(ACCENT_COLOR)
