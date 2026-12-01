@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luisamezcuadev.cimamx.core.toErrorReason
+import com.luisamezcuadev.cimamx.data.local.LastPlace
 import com.luisamezcuadev.cimamx.data.local.SettingsStore
 import com.luisamezcuadev.cimamx.notifications.WeatherAlertScheduler
 import com.luisamezcuadev.cimamx.domain.model.ConaguaForecast
@@ -29,6 +30,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -68,6 +74,14 @@ class HomeViewModel @Inject constructor(
                 return
             }
             _state.update { it.copy(mode = LocationMode.GPS) }
+        }
+        // Al abrir, mostrar al instante el último lugar guardado, sin esperar
+        // al GPS fresco: el título aparece de inmediato y el clima se carga
+        // con esas coordenadas. El GPS se comprueba después, en segundo plano.
+        val savedPlace = settings.lastPlace()
+        if (savedPlace != null) {
+            loadInstantSavedPlace(savedPlace, hasPermission)
+            return
         }
         if (hasPermission) loadGps(forceLocation = false)
         else _state.update { it.copy(locationStatus = LocationStatus.NeedsPermission) }
@@ -212,6 +226,62 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    // ---- Carga instantánea del último lugar ----------------------------------------------
+
+    /**
+     * Al abrir la app: muestra de inmediato el clima del último lugar guardado
+     * (sin esperar al GPS) y después comprueba en segundo plano si la ubicación
+     * fresca es otra. Todo ocurre en un solo trabajo (loadJob), en orden, para
+     * no correr dos cargas a la vez ni que una pise a la otra.
+     * Sin permiso de ubicación también se muestra el lugar guardado, sin pedir GPS.
+     */
+    private fun loadInstantSavedPlace(saved: LastPlace, hasPermission: Boolean) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val savedCoords = Coordinates(saved.latitude, saved.longitude)
+            // 1. Mostrar al instante el lugar guardado.
+            _state.update { it.copy(locationStatus = LocationStatus.Ready, isRefreshing = true) }
+            loadForGps(savedCoords, force = false)
+            _state.update { it.copy(isRefreshing = false) }
+            // 2. Sin permiso o con el GPS apagado, no se pide nada más.
+            if (!hasPermission) return@launch
+            if (!location.isLocationEnabled()) return@launch
+            // 3. Pedir el GPS fresco (con la misma caché de 10 min de loadGps).
+            // Si falla, ya se está mostrando el lugar guardado: no se muestra
+            // error ni se borra nada. Solo el permiso revocado se señala.
+            val fresh: Coordinates = try {
+                val now = System.currentTimeMillis()
+                val cached = lastFix
+                if (cached != null && now - cached.second < GPS_CACHE_MS) cached.first
+                else location.currentCoordinates().also { lastFix = it to now }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (e is SecurityException) {
+                    _state.update { it.copy(locationStatus = LocationStatus.PermissionDenied) }
+                }
+                return@launch
+            }
+            // 4. Prácticamente el mismo lugar: no recargar, sin parpadeo ni Loading.
+            if (distanceKm(savedCoords, fresh) < RELOAD_DISTANCE_KM) return@launch
+            // 5. Lugar distinto: recarga discreta. loadForGps conserva los datos
+            // (keepData, porque place.isGps ya es true), solo cambia el lugar.
+            loadForGps(fresh, force = false)
+            _state.update { it.copy(isRefreshing = false) }
+        }
+    }
+
+    /** Distancia en km entre dos coordenadas (fórmula de Haversine). */
+    private fun distanceKm(a: Coordinates, b: Coordinates): Double {
+        val earthRadiusKm = 6371.0
+        val dLat = Math.toRadians(b.latitude - a.latitude)
+        val dLon = Math.toRadians(b.longitude - a.longitude)
+        val lat1 = Math.toRadians(a.latitude)
+        val lat2 = Math.toRadians(b.latitude)
+        val h = sin(dLat / 2).pow(2) + cos(lat1) * cos(lat2) * sin(dLon / 2).pow(2)
+        return 2 * earthRadiusKm * asin(sqrt(h))
+    }
+
     // ---- Carga por GPS --------------------------------------------------------------------
 
     private fun loadGps(forceLocation: Boolean) {
@@ -233,8 +303,25 @@ class HomeViewModel @Inject constructor(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    val status = if (e is SecurityException) LocationStatus.PermissionDenied else LocationStatus.Failed
-                    _state.update { it.copy(locationStatus = status, isRefreshing = false) }
+                    if (e is SecurityException) {
+                        _state.update { it.copy(locationStatus = LocationStatus.PermissionDenied, isRefreshing = false) }
+                        return@launch
+                    }
+                    // Respaldo: si el GPS falla (sin señal, adentro, sin fix),
+                    // se carga el clima del último lugar guardado en vez de
+                    // dejar la pantalla en error. El modo sigue siendo GPS y
+                    // no se pide ubicación de nuevo: loadForGps ya carga
+                    // Open-Meteo y CONAGUA con esas coordenadas.
+                    val saved = settings.lastPlace()
+                    if (saved != null) {
+                        val fallback = Coordinates(saved.latitude, saved.longitude)
+                        lastFix = fallback to now
+                        _state.update { it.copy(locationStatus = LocationStatus.Ready) }
+                        loadForGps(fallback, force = false)
+                        _state.update { it.copy(isRefreshing = false) }
+                        return@launch
+                    }
+                    _state.update { it.copy(locationStatus = LocationStatus.Failed, isRefreshing = false) }
                     return@launch
                 }
             }
@@ -368,5 +455,7 @@ class HomeViewModel @Inject constructor(
     private companion object {
         const val GPS_CACHE_MS = 10 * 60 * 1000L
         const val GEOCODE_TIMEOUT_MS = 6_000L
+        /** Si el GPS fresco está a menos de esto del lugar guardado, no se recarga nada. */
+        const val RELOAD_DISTANCE_KM = 5.0
     }
 }

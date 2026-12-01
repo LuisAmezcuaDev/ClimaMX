@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Programa o cancela la revisión periódica de avisos de clima.
- * Por defecto cada hora, solo con internet y sin batería baja.
+ * Por defecto cada hora, solo con internet.
  */
 object WeatherAlertScheduler {
     const val UNIQUE_WORK_NAME = "climamx_weather_alerts"
@@ -21,14 +21,13 @@ object WeatherAlertScheduler {
     fun schedule(context: Context) {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
-            .setRequiresBatteryNotLow(true)
             .build()
         val request = PeriodicWorkRequestBuilder<WeatherAlertWorker>(INTERVAL_HOURS, TimeUnit.HOURS)
             .setConstraints(constraints)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             UNIQUE_WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
+            ExistingPeriodicWorkPolicy.UPDATE,
             request,
         )
     }
