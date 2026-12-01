@@ -66,7 +66,7 @@ fun NotificationSettingsCard(
             )
             AlertRow(
                 title = "Resumen del clima cada hora",
-                description = "Te muestra la temperatura actual y la máxima y mínima de hoy, de 7:00 a 22:00.",
+                description = "Te muestra solo la temperatura actual, de 7:00 a 22:00.",
                 checked = summaryEnabled,
                 onCheckedChange = { enabled ->
                     if (enabled && !notificationsGranted) onRequestPermission("summary") else onSummaryChange(enabled)

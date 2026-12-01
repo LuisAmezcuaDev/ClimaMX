@@ -293,8 +293,8 @@ fun HomeScreen(viewModel: HomeViewModel) {
                                                 "de lluvia en las próximas 6 horas, o si la máxima cambia 8 °C o más " +
                                                 "entre hoy y mañana. Como máximo un aviso de cada tipo al día, y puedes " +
                                                 "apagar cada uno por separado en la tarjeta de avisos. También puedes " +
-                                                "activar un resumen del clima cada hora, de 7:00 a 22:00, con la " +
-                                                "temperatura actual y la máxima y mínima de hoy.",
+                                                "activar un resumen del clima cada hora, de 7:00 a 22:00, solo con la " +
+                                                "temperatura actual.",
                                         style = MaterialTheme.typography.bodyMedium,
                                     )
                                     if (notificationPermanentlyDenied) {

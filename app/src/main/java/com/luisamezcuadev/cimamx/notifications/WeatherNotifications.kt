@@ -9,8 +9,6 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.luisamezcuadev.cimamx.MainActivity
 import com.luisamezcuadev.cimamx.domain.model.OpenMeteoWeather
-import com.luisamezcuadev.cimamx.domain.model.WmoCodes
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
@@ -28,6 +26,14 @@ object WeatherNotifications {
     private const val SUMMARY_CHANNEL_NAME = "Resumen del clima"
     private const val SUMMARY_CHANNEL_DESCRIPTION = "Resumen del clima actual cada hora, de 7:00 a 22:00."
     private const val NOTIFICATION_ID_SUMMARY = 1003
+
+    /**
+     * Azul principal de la app: el color superior del cielo por defecto en
+     * SkyBackground (Glass.kt, skyColors: 0xFF1B5FBF). Se usa como acento de
+     * las notificaciones. El literal no cabe en un Int con signo, Kotlin lo
+     * trata como Long; .toInt() conserva los 32 bits que espera setColor().
+     */
+    private val ACCENT_COLOR = 0xFF1B5FBF.toInt()
 
     private val hourFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -67,6 +73,8 @@ object WeatherNotifications {
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Va a llover")
             .setContentText("En $placeTitle hay $probability % de probabilidad de lluvia alrededor de las ${hour.format(hourFormatter)}.")
+            .setColor(ACCENT_COLOR)
+            .setColorized(true)
             .setContentIntent(openAppIntent(context))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -84,6 +92,8 @@ object WeatherNotifications {
             .setContentText(
                 "En $placeTitle la máxima pasa de ${todayMax.roundToInt()}° hoy a ${tomorrowMax.roundToInt()}° mañana.",
             )
+            .setColor(ACCENT_COLOR)
+            .setColorized(true)
             .setContentIntent(openAppIntent(context))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -95,30 +105,21 @@ object WeatherNotifications {
     /** Formato igual que ui/Format.kt: "9°" o "—" si falta el dato. */
     private fun tempText(v: Double?): String = v?.let { "${it.roundToInt()}°" } ?: "—"
 
-    private fun percentText(v: Int?): String = v?.let { "$it %" } ?: "—"
-
     /**
-     * Resumen recurrente del clima actual. Usa siempre el mismo ID (1003) para que
-     * cada resumen reemplace al anterior y no se acumulen notificaciones.
-     * La ventana horaria (7:00 a 22:00) se controla en el Worker, no aquí.
+     * Resumen recurrente: solo la temperatura actual. Título con la temperatura
+     * (por ejemplo "9°", o "—" si falta el dato) y texto solo con el lugar.
+     * Usa siempre el mismo ID (1003) para que cada resumen reemplace al anterior
+     * y no se acumulen notificaciones. La ventana horaria (7:00 a 22:00) se
+     * controla en el Worker, no aquí.
      */
     fun notifySummary(context: Context, placeTitle: String, weather: OpenMeteoWeather) {
         createChannel(context)
-        val current = weather.current
-        val description = current.weatherCode?.let { WmoCodes.describe(it) } ?: "—"
-        val today = weather.daily.firstOrNull { it.date == LocalDate.now() }
-        val now = LocalDateTime.now()
-        val rainProbability = weather.hourly
-            .filter { !it.time.isBefore(now) && !it.time.isAfter(now.plusHours(6)) }
-            .mapNotNull { it.precipitationProbability }
-            .maxOrNull()
         val notification = NotificationCompat.Builder(context, SUMMARY_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("$placeTitle: ${tempText(current.temperatureC)} · $description")
-            .setContentText(
-                "Máx ${tempText(today?.tempMaxC)} · Mín ${tempText(today?.tempMinC)} · " +
-                        "Lluvia ${percentText(rainProbability)} en las próximas horas",
-            )
+            .setContentTitle(tempText(weather.current.temperatureC))
+            .setContentText(placeTitle)
+            .setColor(ACCENT_COLOR)
+            .setColorized(true)
             .setContentIntent(openAppIntent(context))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
