@@ -26,7 +26,8 @@ fun OpenMeteoResponse.toDomain(): OpenMeteoWeather {
                 precipitationProbability = h.precipitationProbability.getOrNull(i)?.roundToInt(),
                 precipitationMm = h.precipitation.getOrNull(i),
                 weatherCode = h.weatherCode.getOrNull(i),
-            )
+                isDay = h.isDay.getOrNull(i)?.let { it == 1 } ?: true,
+                )
         }
     }.orEmpty()
     val from = now?.truncatedTo(ChronoUnit.HOURS) ?: hourlyPoints.firstOrNull()?.time
@@ -61,6 +62,7 @@ fun OpenMeteoResponse.toDomain(): OpenMeteoWeather {
             windDirectionDeg = cur.windDirection?.roundToInt(),
             precipitationMm = cur.precipitation,
             weatherCode = cur.weatherCode,
+            isDay = cur.isDay?.let { it == 1 } ?: true,
         ),
         hourly = next24,
         daily = days,

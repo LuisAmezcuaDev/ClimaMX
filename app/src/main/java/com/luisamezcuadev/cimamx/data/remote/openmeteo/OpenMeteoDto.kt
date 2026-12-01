@@ -21,6 +21,7 @@ data class CurrentDto(
     @SerialName("weather_code") val weatherCode: Int? = null,
     @SerialName("wind_speed_10m") val windSpeed: Double? = null,
     @SerialName("wind_direction_10m") val windDirection: Double? = null,
+    @SerialName("is_day") val isDay: Int? = null,
 )
 
 @Serializable
@@ -30,6 +31,7 @@ data class HourlyDto(
     @SerialName("precipitation_probability") val precipitationProbability: List<Double?> = emptyList(),
     val precipitation: List<Double?> = emptyList(),
     @SerialName("weather_code") val weatherCode: List<Int?> = emptyList(),
+    @SerialName("is_day") val isDay: List<Int?> = emptyList(),
 )
 
 @Serializable

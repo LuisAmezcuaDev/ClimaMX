@@ -44,7 +44,8 @@ data class CurrentConditions(
     val windDirectionDeg: Int?,
     val precipitationMm: Double?,
     val weatherCode: Int?,
-)
+    val isDay: Boolean = true,
+    )
 
 data class HourlyPoint(
     val time: LocalDateTime,
@@ -52,6 +53,7 @@ data class HourlyPoint(
     val precipitationProbability: Int?,
     val precipitationMm: Double?,
     val weatherCode: Int?,
+    val isDay: Boolean = true,
 )
 
 /** Pronóstico diario común a ambas fuentes; [source] conserva la procedencia. */
