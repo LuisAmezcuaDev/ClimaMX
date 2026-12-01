@@ -31,8 +31,12 @@ import kotlin.coroutines.cancellation.CancellationException
 class WeatherAlertWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        // Modo prueba manual ("Probar ahora"): fuerza el resumen aunque sea
+        // de noche y aunque el resumen esté apagado. Los avisos de lluvia y
+        // temperatura siguen con sus reglas y su límite de 1 por día.
+        val forceTest = inputData.getBoolean(WeatherAlertScheduler.KEY_FORCE_TEST, false)
         val settings = SettingsStore(applicationContext)
-        if (!settings.rainAlertsEnabled && !settings.tempAlertsEnabled && !settings.summaryEnabled) {
+        if (!forceTest && !settings.rainAlertsEnabled && !settings.tempAlertsEnabled && !settings.summaryEnabled) {
             return Result.success()
         }
 
@@ -45,6 +49,9 @@ class WeatherAlertWorker(appContext: Context, params: WorkerParameters) : Corout
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // En modo prueba no se reintenta en bucle: si no se pudo obtener
+            // el clima, no se notifica nada y el trabajo termina.
+            if (forceTest) return Result.success()
             return when (e) {
                 // Errores de red o del servidor: reintentar más tarde.
                 is IOException, is HttpException -> Result.retry()
@@ -78,8 +85,11 @@ class WeatherAlertWorker(appContext: Context, params: WorkerParameters) : Corout
         // Resumen recurrente: mismo trabajo y mismo intervalo de 1 hora, sin
         // límite de 1 al día, pero solo de 7:00 a 22:00 hora local. Los avisos
         // de lluvia y temperatura de arriba no tienen este límite y siguen
-        // funcionando de noche.
-        if (settings.summaryEnabled) {
+        // funcionando de noche. En modo prueba se fuerza el resumen aunque
+        // sea de noche y aunque summaryEnabled esté apagado.
+        if (forceTest) {
+            WeatherNotifications.notifySummary(applicationContext, place.title, weather)
+        } else if (settings.summaryEnabled) {
             val hourNow = LocalTime.now().hour
             if (hourNow in 7..21) {
                 WeatherNotifications.notifySummary(applicationContext, place.title, weather)

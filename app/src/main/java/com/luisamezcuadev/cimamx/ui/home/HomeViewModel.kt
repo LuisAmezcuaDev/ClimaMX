@@ -147,6 +147,11 @@ class HomeViewModel @Inject constructor(
         applyAlertScheduling()
     }
 
+    /** Prueba manual desde la tarjeta de avisos: corre el trabajo una sola vez. */
+    fun testAlerts() {
+        WeatherAlertScheduler.runOnce(appContext)
+    }
+
     /** El trabajo se cancela solo si los dos avisos y el resumen están apagados; si alguno está prendido se programa. */
     private fun applyAlertScheduling() {
         val s = _state.value

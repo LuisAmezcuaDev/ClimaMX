@@ -3,9 +3,12 @@ package com.luisamezcuadev.cimamx.notifications
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 import java.util.concurrent.TimeUnit
 
 /**
@@ -36,4 +39,23 @@ object WeatherAlertScheduler {
     fun cancel(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME)
     }
+
+    /**
+     * Prueba manual: corre el trabajo una sola vez, sin las Constraints del
+     * trabajo periódico (el Worker ya maneja el fallo de red). Usa un nombre
+     * único distinto al periódico para no tocar su programación.
+     */
+    fun runOnce(context: Context) {
+        val request = OneTimeWorkRequestBuilder<WeatherAlertWorker>()
+            .setInputData(workDataOf(KEY_FORCE_TEST to true))
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            UNIQUE_TEST_WORK_NAME,
+            ExistingWorkPolicy.REPLACE,
+            request,
+        )
+    }
+
+    private const val UNIQUE_TEST_WORK_NAME = "climamx_weather_alerts_test"
+    const val KEY_FORCE_TEST = "force_test"
 }

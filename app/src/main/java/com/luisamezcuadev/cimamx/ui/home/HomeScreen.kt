@@ -82,7 +82,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
     var notificationPermanentlyDenied by remember { mutableStateOf(false) }
     var showNotificationExplanation by rememberSaveable { mutableStateOf(false) }
     var notificationDeniedNotice by rememberSaveable { mutableStateOf(false) }
-    var pendingAlertToggle by rememberSaveable { mutableStateOf<String?>(null) } // "rain", "temp" o "summary"
+    var pendingAlertToggle by rememberSaveable { mutableStateOf<String?>(null) } // "rain", "temp", "summary" o "test"
     var modeIndex by rememberSaveable { mutableStateOf(0) } // 0 = por hora, 1 = por día
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -112,6 +112,8 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 "rain" -> viewModel.setRainAlertsEnabled(true)
                 "temp" -> viewModel.setTempAlertsEnabled(true)
                 "summary" -> viewModel.setSummaryEnabled(true)
+                // "Probar ahora": solo se corre la prueba después de conceder el permiso.
+                "test" -> viewModel.testAlerts()
             }
         } else {
             notificationDeniedNotice = true
@@ -273,6 +275,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
                             onSummaryChange = viewModel::setSummaryEnabled,
                             onRequestPermission = requestNotificationPermission,
                             onOpenSettings = openAppSettings,
+                            onTest = viewModel::testAlerts,
                         )
                     }
 
