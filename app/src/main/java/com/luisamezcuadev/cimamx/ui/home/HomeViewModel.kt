@@ -1,6 +1,7 @@
 package com.luisamezcuadev.cimamx.ui.home
 
 import android.content.Context
+import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luisamezcuadev.cimamx.core.toErrorReason

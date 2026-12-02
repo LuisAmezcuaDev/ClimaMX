@@ -1,6 +1,7 @@
 package com.luisamezcuadev.cimamx.notifications
 
 import android.content.Context
+import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.luisamezcuadev.cimamx.core.ApiConfig
