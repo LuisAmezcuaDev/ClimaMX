@@ -370,17 +370,27 @@ class HomeViewModel @Inject constructor(
                     return@launch
                 }
                 val m = resolved.municipio
+                // Nombre exacto en modo GPS: el Geocoder ya devuelve la
+                // localidad (p. ej. "San Francisco Uricho") y antes se
+                // descartaba y solo quedaba el municipio. Sin otra API:
+                // el Geocoder de Android no necesita clave. En modo manual
+                // sigue siendo el municipio, porque el catálogo de CONAGUA
+                // solo llega hasta municipio, no tiene localidades.
+                val localidad = geo?.localidad?.takeIf {
+                    it.isNotBlank() && !it.equals(m.nombre, ignoreCase = true)
+                }
+                val title = localidad ?: "${m.nombre}, ${m.estado}"
                 _state.update {
                     it.copy(
                         place = it.place?.copy(
-                            title = "${m.nombre}, ${m.estado}",
+                            title = title,
                             municipio = m,
                             resolution = resolved.method,
                             distanceKm = resolved.distanceKm,
                         ),
                     )
                 }
-                settings.saveLastPlace(coords.latitude, coords.longitude, "${m.nombre}, ${m.estado}", m.ides, m.idmun, true)
+                settings.saveLastPlace(coords.latitude, coords.longitude, title, m.ides, m.idmun, true)
                 fetchConagua(m, force)
             }
         }

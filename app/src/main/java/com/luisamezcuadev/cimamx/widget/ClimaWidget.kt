@@ -135,7 +135,7 @@ private fun ClimaWidgetContent(placeTitle: String?, weather: WidgetWeather?) {
                             text = if (weather == null) {
                                 "Abre la app para actualizar el clima"
                             } else {
-                                WmoCodes.describe(weather.weatherCode)
+                                "${WmoCodes.emoji(weather.weatherCode, weather.isDay)} ${WmoCodes.describe(weather.weatherCode)}"
                             },
                             style = TextStyle(
                                 fontSize = 13.sp,
@@ -165,7 +165,7 @@ private fun ClimaWidgetContent(placeTitle: String?, weather: WidgetWeather?) {
                                         maxLines = 1,
                                     )
                                     Text(
-                                        text = WmoCodes.emoji(hour.weatherCode),
+                                        text = WmoCodes.emoji(hour.weatherCode, hour.isDay),
                                         style = TextStyle(fontSize = 18.sp),
                                     )
                                     Text(

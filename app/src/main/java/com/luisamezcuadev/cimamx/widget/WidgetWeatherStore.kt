@@ -17,11 +17,13 @@ data class WidgetHour(
     val time: LocalDateTime,
     val temperatureC: Double?,
     val weatherCode: Int?,
+    val isDay: Boolean = true,
 )
 
 data class WidgetWeather(
     val temperatureC: Double?,
     val weatherCode: Int?,
+    val isDay: Boolean = true,
     val tempMaxC: Double?,
     val tempMinC: Double?,
     val rainProbability: Int?,
@@ -37,6 +39,7 @@ object WidgetWeatherStore {
     private const val KEY_MIN = "temp_min_c"
     private const val KEY_RAIN = "rain_probability"
     private const val KEY_HOURLY = "hourly_next_5"
+    private const val KEY_IS_DAY = "is_day"
     private const val KEY_UPDATED_AT = "updated_at_millis"
 
     /** Guarda el clima actual, la máxima/mínima de hoy, la mayor probabilidad de lluvia en 6 h y las próximas 5 horas. */
@@ -52,10 +55,11 @@ object WidgetWeatherStore {
         val nextHours = weather.hourly
             .filter { it.time.isAfter(now) }
             .take(5)
-            .joinToString(";") { "${it.time}|${it.temperatureC ?: ""}|${it.weatherCode ?: ""}" }
+            .joinToString(";") { "${it.time}|${it.temperatureC ?: ""}|${it.weatherCode ?: ""}|${if (it.isDay) 1 else 0}" }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString(KEY_TEMP, weather.current.temperatureC?.toString())
             .putInt(KEY_CODE, weather.current.weatherCode ?: -1)
+            .putBoolean(KEY_IS_DAY, weather.current.isDay)
             .putString(KEY_MAX, today?.tempMaxC?.toString())
             .putString(KEY_MIN, today?.tempMinC?.toString())
             .putInt(KEY_RAIN, rain ?: -1)
@@ -73,18 +77,21 @@ object WidgetWeatherStore {
             .split(";")
             .mapNotNull { entry ->
                 val parts = entry.split("|")
-                if (parts.size != 3) return@mapNotNull null
+                if (parts.size < 3) return@mapNotNull null
                 val time = runCatching { LocalDateTime.parse(parts[0]) }.getOrNull()
                     ?: return@mapNotNull null
                 WidgetHour(
                     time = time,
                     temperatureC = parts[1].toDoubleOrNull(),
                     weatherCode = parts[2].toIntOrNull(),
+                    // Datos guardados antes de este cambio no traen el 4º campo: se asume día.
+                    isDay = parts.getOrNull(3)?.toIntOrNull()?.let { it == 1 } ?: true,
                 )
             }
         return WidgetWeather(
             temperatureC = prefs.getString(KEY_TEMP, null)?.toDoubleOrNull(),
             weatherCode = prefs.getInt(KEY_CODE, -1).takeIf { it != -1 },
+            isDay = prefs.getBoolean(KEY_IS_DAY, true),
             tempMaxC = prefs.getString(KEY_MAX, null)?.toDoubleOrNull(),
             tempMinC = prefs.getString(KEY_MIN, null)?.toDoubleOrNull(),
             rainProbability = prefs.getInt(KEY_RAIN, -1).takeIf { it != -1 },
