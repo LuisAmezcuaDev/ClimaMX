@@ -23,8 +23,8 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.color.ColorProvider
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.luisamezcuadev.cimamx.MainActivity
 import com.luisamezcuadev.cimamx.data.local.SettingsStore
 import com.luisamezcuadev.cimamx.domain.model.WmoCodes
