@@ -2,7 +2,7 @@
 <!-- Widget de clima (Glance): un solo tamaño mediano. updatePeriodMillis es 0
      porque la actualización la lleva el WorkManager horario, no el sistema. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="250dp"
+    android:minWidth="300dp"
     android:minHeight="110dp"
     android:maxResizeWidth="500dp"
     android:maxResizeHeight="200dp"

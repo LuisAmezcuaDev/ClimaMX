@@ -13,12 +13,19 @@ import java.time.LocalDateTime
  * cada hora o la app al abrirse. Si no se pudo obtener el clima, no se
  * sobrescribe nada y el widget conserva los datos anteriores.
  */
+data class WidgetHour(
+    val time: LocalDateTime,
+    val temperatureC: Double?,
+    val weatherCode: Int?,
+)
+
 data class WidgetWeather(
     val temperatureC: Double?,
     val weatherCode: Int?,
     val tempMaxC: Double?,
     val tempMinC: Double?,
     val rainProbability: Int?,
+    val hourly: List<WidgetHour> = emptyList(),
     val updatedAtMillis: Long,
 )
 
@@ -29,9 +36,10 @@ object WidgetWeatherStore {
     private const val KEY_MAX = "temp_max_c"
     private const val KEY_MIN = "temp_min_c"
     private const val KEY_RAIN = "rain_probability"
+    private const val KEY_HOURLY = "hourly_next_5"
     private const val KEY_UPDATED_AT = "updated_at_millis"
 
-    /** Guarda el clima actual, la máxima/mínima de hoy y la mayor probabilidad de lluvia en 6 h. */
+    /** Guarda el clima actual, la máxima/mínima de hoy, la mayor probabilidad de lluvia en 6 h y las próximas 5 horas. */
     fun save(context: Context, weather: OpenMeteoWeather) {
         val today = weather.daily.firstOrNull { it.date == LocalDate.now() }
         val now = LocalDateTime.now()
@@ -39,12 +47,19 @@ object WidgetWeatherStore {
             .filter { !it.time.isBefore(now) && !it.time.isAfter(now.plusHours(6)) }
             .mapNotNull { it.precipitationProbability }
             .maxOrNull()
+        // Próximas 5 horas después de la hora actual, como en la captura
+        // de referencia: si son las 19:01, se muestran 20, 21, 22, 23 y 0.
+        val nextHours = weather.hourly
+            .filter { it.time.isAfter(now) }
+            .take(5)
+            .joinToString(";") { "${it.time}|${it.temperatureC ?: ""}|${it.weatherCode ?: ""}" }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString(KEY_TEMP, weather.current.temperatureC?.toString())
             .putInt(KEY_CODE, weather.current.weatherCode ?: -1)
             .putString(KEY_MAX, today?.tempMaxC?.toString())
             .putString(KEY_MIN, today?.tempMinC?.toString())
             .putInt(KEY_RAIN, rain ?: -1)
+            .putString(KEY_HOURLY, nextHours)
             .putLong(KEY_UPDATED_AT, System.currentTimeMillis())
             .apply()
     }
@@ -54,12 +69,26 @@ object WidgetWeatherStore {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val updatedAt = prefs.getLong(KEY_UPDATED_AT, 0L)
         if (updatedAt == 0L) return null
+        val hourly = prefs.getString(KEY_HOURLY, null).orEmpty()
+            .split(";")
+            .mapNotNull { entry ->
+                val parts = entry.split("|")
+                if (parts.size != 3) return@mapNotNull null
+                val time = runCatching { LocalDateTime.parse(parts[0]) }.getOrNull()
+                    ?: return@mapNotNull null
+                WidgetHour(
+                    time = time,
+                    temperatureC = parts[1].toDoubleOrNull(),
+                    weatherCode = parts[2].toIntOrNull(),
+                )
+            }
         return WidgetWeather(
             temperatureC = prefs.getString(KEY_TEMP, null)?.toDoubleOrNull(),
             weatherCode = prefs.getInt(KEY_CODE, -1).takeIf { it != -1 },
             tempMaxC = prefs.getString(KEY_MAX, null)?.toDoubleOrNull(),
             tempMinC = prefs.getString(KEY_MIN, null)?.toDoubleOrNull(),
             rainProbability = prefs.getInt(KEY_RAIN, -1).takeIf { it != -1 },
+            hourly = hourly,
             updatedAtMillis = updatedAt,
         )
     }
