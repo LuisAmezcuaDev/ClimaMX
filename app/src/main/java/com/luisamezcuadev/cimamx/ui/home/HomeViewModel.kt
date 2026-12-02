@@ -1,12 +1,15 @@
 package com.luisamezcuadev.cimamx.ui.home
 
 import android.content.Context
+import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luisamezcuadev.cimamx.core.toErrorReason
 import com.luisamezcuadev.cimamx.data.local.LastPlace
 import com.luisamezcuadev.cimamx.data.local.SettingsStore
 import com.luisamezcuadev.cimamx.notifications.WeatherAlertScheduler
+import com.luisamezcuadev.cimamx.widget.ClimaWidget
+import com.luisamezcuadev.cimamx.widget.WidgetWeatherStore
 import com.luisamezcuadev.cimamx.domain.model.ConaguaForecast
 import com.luisamezcuadev.cimamx.domain.model.Coordinates
 import com.luisamezcuadev.cimamx.domain.model.ErrorReason
@@ -367,17 +370,27 @@ class HomeViewModel @Inject constructor(
                     return@launch
                 }
                 val m = resolved.municipio
+                // Nombre exacto en modo GPS: el Geocoder ya devuelve la
+                // localidad (p. ej. "San Francisco Uricho") y antes se
+                // descartaba y solo quedaba el municipio. Sin otra API:
+                // el Geocoder de Android no necesita clave. En modo manual
+                // sigue siendo el municipio, porque el catálogo de CONAGUA
+                // solo llega hasta municipio, no tiene localidades.
+                val localidad = geo?.localidad?.takeIf {
+                    it.isNotBlank() && !it.equals(m.nombre, ignoreCase = true)
+                }
+                val title = localidad ?: "${m.nombre}, ${m.estado}"
                 _state.update {
                     it.copy(
                         place = it.place?.copy(
-                            title = "${m.nombre}, ${m.estado}",
+                            title = title,
                             municipio = m,
                             resolution = resolved.method,
                             distanceKm = resolved.distanceKm,
                         ),
                     )
                 }
-                settings.saveLastPlace(coords.latitude, coords.longitude, "${m.nombre}, ${m.estado}", m.ides, m.idmun, true)
+                settings.saveLastPlace(coords.latitude, coords.longitude, title, m.ides, m.idmun, true)
                 fetchConagua(m, force)
             }
         }
@@ -439,6 +452,21 @@ class HomeViewModel @Inject constructor(
     private suspend fun fetchOpenMeteo(coords: Coordinates) {
         val result = openMeteo.forecast(coords)
         _state.update { it.copy(openMeteo = result).withDiscrepancies() }
+        // El widget muestra estos mismos datos: al abrir la app también se
+        // actualiza, sin esperar a la siguiente hora del Worker. Si actualizar
+        // el widget falla, la pantalla no se ve afectada.
+        val weather = (result as? SourceState.Success<OpenMeteoWeather>)?.data
+        if (weather != null) {
+            WidgetWeatherStore.save(appContext, weather)
+            // updateAll es suspend: no se puede llamar dentro de runCatching,
+            // cuyo lambda no es suspend. Con try/catch en esta función suspend
+            // sí compila, y si actualizar el widget falla la pantalla no se ve afectada.
+            try {
+                ClimaWidget().updateAll(appContext)
+            } catch (_: Exception) {
+                // El widget conserva los datos anteriores.
+            }
+        }
     }
 
     private suspend fun fetchConagua(m: Municipio, force: Boolean) {

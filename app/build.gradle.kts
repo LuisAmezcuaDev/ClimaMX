@@ -81,6 +81,10 @@ dependencies {
     // Trabajo en segundo plano (avisos de clima)
     implementation(libs.work.runtime.ktx)
 
+    // Widget de clima (Glance)
+    implementation(libs.glance.appwidget)
+    implementation(libs.glance.material3)
+
     // Red y serialización
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.kotlinx.serialization)

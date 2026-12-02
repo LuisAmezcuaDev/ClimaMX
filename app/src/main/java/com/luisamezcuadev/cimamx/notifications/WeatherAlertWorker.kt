@@ -1,6 +1,7 @@
 package com.luisamezcuadev.cimamx.notifications
 
 import android.content.Context
+import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.luisamezcuadev.cimamx.core.ApiConfig
@@ -8,6 +9,8 @@ import com.luisamezcuadev.cimamx.core.WeatherException
 import com.luisamezcuadev.cimamx.data.local.SettingsStore
 import com.luisamezcuadev.cimamx.data.remote.openmeteo.OpenMeteoApi
 import com.luisamezcuadev.cimamx.data.remote.openmeteo.toDomain
+import com.luisamezcuadev.cimamx.widget.ClimaWidget
+import com.luisamezcuadev.cimamx.widget.WidgetWeatherStore
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -52,6 +55,21 @@ class WeatherAlertWorker(appContext: Context, params: WorkerParameters) : Corout
                 is SerializationException, is WeatherException -> Result.success()
                 else -> Result.success()
             }
+        }
+
+        // El widget muestra estos mismos datos: se guardan y se actualiza,
+        // sin crear otro trabajo periódico ni pedir ubicación. Si el clima no
+        // se pudo obtener, el Worker ya regresó arriba y el widget conserva
+        // los datos anteriores; si actualizar el widget falla, no se rompe
+        // el trabajo de avisos.
+        WidgetWeatherStore.save(applicationContext, weather)
+        // updateAll es suspend: no se puede llamar dentro de runCatching,
+        // cuyo lambda no es suspend. Con try/catch en este doWork() suspend
+        // sí compila, y si actualizar el widget falla no se rompe el trabajo.
+        try {
+            ClimaWidget().updateAll(applicationContext)
+        } catch (_: Exception) {
+            // El widget conserva los datos anteriores.
         }
 
         if (settings.rainAlertsEnabled && settings.shouldSend(AlertRule.RAIN, today)) {

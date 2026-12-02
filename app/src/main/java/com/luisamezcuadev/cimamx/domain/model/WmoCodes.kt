@@ -22,10 +22,18 @@ object WmoCodes {
         else -> "Sin descripción"
     }
 
-    fun emoji(code: Int?): String = when (code) {
-        0 -> "☀️"
-        1 -> "🌤️"
-        2 -> "⛅"
+    /** Icono de día (por compatibilidad, es el mismo que [emoji] con día). */
+    fun emoji(code: Int?): String = emoji(code, isDay = true)
+
+    /**
+     * Icono según el código y si es de día o de noche: de noche un cielo
+     * despejado es luna (🌙), no sol. Sin esto, las horas de la noche
+     * siempre mostraban ☀️ aunque el código sí cambiara con el clima.
+     */
+    fun emoji(code: Int?, isDay: Boolean): String = when (code) {
+        0 -> if (isDay) "☀️" else "🌙"
+        1 -> if (isDay) "🌤️" else "🌙"
+        2 -> if (isDay) "⛅" else "☁️"
         3 -> "☁️"
         45, 48 -> "🌫️"
         51, 53, 55, 56, 57 -> "🌦️"
