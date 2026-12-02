@@ -62,7 +62,14 @@ class WeatherAlertWorker(appContext: Context, params: WorkerParameters) : Corout
         // los datos anteriores; si actualizar el widget falla, no se rompe
         // el trabajo de avisos.
         WidgetWeatherStore.save(applicationContext, weather)
-        runCatching { ClimaWidget().updateAll(applicationContext) }
+        // updateAll es suspend: no se puede llamar dentro de runCatching,
+        // cuyo lambda no es suspend. Con try/catch en este doWork() suspend
+        // sí compila, y si actualizar el widget falla no se rompe el trabajo.
+        try {
+            ClimaWidget().updateAll(applicationContext)
+        } catch (_: Exception) {
+            // El widget conserva los datos anteriores.
+        }
 
         if (settings.rainAlertsEnabled && settings.shouldSend(AlertRule.RAIN, today)) {
             val rain = checkRain(weather.hourly)

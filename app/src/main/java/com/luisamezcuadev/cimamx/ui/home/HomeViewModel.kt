@@ -447,7 +447,14 @@ class HomeViewModel @Inject constructor(
         val weather = (result as? SourceState.Success<OpenMeteoWeather>)?.data
         if (weather != null) {
             WidgetWeatherStore.save(appContext, weather)
-            runCatching { ClimaWidget().updateAll(appContext) }
+            // updateAll es suspend: no se puede llamar dentro de runCatching,
+            // cuyo lambda no es suspend. Con try/catch en esta función suspend
+            // sí compila, y si actualizar el widget falla la pantalla no se ve afectada.
+            try {
+                ClimaWidget().updateAll(appContext)
+            } catch (_: Exception) {
+                // El widget conserva los datos anteriores.
+            }
         }
     }
 
